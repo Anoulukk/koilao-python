@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>โกยลาว</title>
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#f0c040;--gold2:#c89010;
+  --felt:#1e7a1e;--felt2:#145814;--felt3:#0e440e;
+  --wood:#7a3a08;--wood2:#5a2a04;
+  --bg1:#060e1e;--bg2:#0a1830;
+  --panel:rgba(0,0,0,.72);
+  --red:#e03030;--black:#111;
+  --card:#fffef5;
+}
+html,body{width:100%;height:100%;overflow:hidden;font-family:'Segoe UI',sans-serif;color:#fff}
+body{background:radial-gradient(ellipse at 50% 30%,#0d2040 0%,var(--bg1) 100%)}
+
+/* ── glow orbs background ───────────────── */
+body::before,body::after{
+  content:'';position:fixed;border-radius:50%;filter:blur(80px);pointer-events:none;z-index:0;
+}
+body::before{width:600px;height:600px;top:-100px;left:-100px;background:rgba(30,80,200,.18)}
+body::after {width:500px;height:500px;bottom:-80px;right:-80px;background:rgba(0,160,100,.14)}
+
+/* ── LOBBY ──────────────────────────────── */
+#lobby{
+  position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:1.4rem;padding:1.5rem;
+  background:radial-gradient(ellipse at 50% 30%,#0d2040 0%,#040a14 100%);
+}
+.lobby-title{font-size:3rem;font-weight:900;color:var(--gold);letter-spacing:3px;
+  text-shadow:0 0 30px rgba(240,192,64,.5),0 2px 0 var(--gold2)}
+.lobby-sub{color:#7a9abf;font-size:.9rem;margin-top:-.6rem}
+.lcard{background:rgba(255,255,255,.05);backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:1.4rem;width:100%;max-width:380px}
+.lcard h3{color:var(--gold);font-size:.9rem;letter-spacing:1px;text-transform:uppercase;margin-bottom:.8rem}
+input{width:100%;padding:.65rem 1rem;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);
+  border-radius:8px;color:#fff;font-size:.95rem;margin-bottom:.6rem}
+input:focus{outline:none;border-color:var(--gold)}
+input::placeholder{color:#5a7a9a}
+.btn{width:100%;padding:.7rem;border:none;border-radius:9px;cursor:pointer;
+  font-size:.95rem;font-weight:700;transition:all .15s}
+.btn-gold{background:linear-gradient(135deg,#f0c040,#c89010);color:#111}
+.btn-gold:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn-green{background:linear-gradient(135deg,#2a8a2a,#1a6a1a);color:#fff}
+.btn-green:hover{filter:brightness(1.15);transform:translateY(-1px)}
+.btn-gray{background:rgba(255,255,255,.12);color:#ccc}
+.btn-gray:hover{background:rgba(255,255,255,.18)}
+.btn-red{background:linear-gradient(135deg,#cc2020,#991010);color:#fff}
+.btn-red:hover{filter:brightness(1.1)}
+.lor{text-align:center;color:#3a5a7a;font-size:.8rem;margin:.2rem 0}
+
+/* ── GAME SCENE ─────────────────────────── */
+#game{display:none;position:fixed;inset:0;flex-direction:column;align-items:center;z-index:1}
+
+/* top bar */
+.topbar{
+  width:100%;display:flex;align-items:center;gap:.6rem;padding:.45rem 1rem;
+  background:rgba(0,0,0,.55);backdrop-filter:blur(8px);
+  border-bottom:1px solid rgba(255,255,255,.06);z-index:10;flex-shrink:0;
+}
+.badge{border-radius:6px;padding:.2rem .65rem;font-size:.78rem;font-weight:700}
+.badge-room{background:rgba(240,192,64,.2);border:1px solid rgba(240,192,64,.4);color:var(--gold)}
+.badge-bet {background:rgba(255,200,0,.12);color:#f0d070;border:1px solid rgba(255,200,0,.25)}
+.badge-turn{
+  margin-left:auto;background:rgba(0,80,0,.5);border:1px solid rgba(80,200,80,.3);
+  color:#80ff80;padding:.2rem .9rem;font-size:.8rem;font-weight:700;
+}
+.badge-turn.mine{background:rgba(0,120,0,.7);border-color:rgba(120,255,120,.5);
+  color:#c0ffc0;animation:glow 1s ease-in-out infinite alternate}
+@keyframes glow{from{box-shadow:none}to{box-shadow:0 0 10px rgba(100,255,100,.5)}}
+#countdown-badge{
+  background:rgba(120,0,0,.6);border:1px solid rgba(255,80,80,.4);
+  color:#ff9090;padding:.2rem .7rem;border-radius:6px;font-size:.8rem;font-weight:700;
+  display:none;min-width:3.2rem;text-align:center;
+}
+.topbar-btns{display:flex;gap:.4rem;margin-left:.3rem}
+.topbar-btns .btn{width:auto;padding:.25rem .8rem;font-size:.78rem;border-radius:6px}
+
+/* ── TABLE AREA ──────────────────────────── */
+.scene{
+  flex:1;display:flex;align-items:center;justify-content:center;
+  position:relative;width:100%;overflow:hidden;
+}
+
+/* oval table */
+.table-wrap{
+  position:relative;
+  width:min(560px, 70vw);
+  height:min(300px, 38vw);
+}
+.table-felt{
+  width:100%;height:100%;border-radius:50%;
+  background:radial-gradient(ellipse at 50% 40%,#27922a 0%,var(--felt) 50%,var(--felt2) 80%,var(--felt3) 100%);
+  border:10px solid var(--wood);
+  box-shadow:
+    0 0 0 4px var(--wood2),
+    0 0 0 6px rgba(255,200,100,.15),
+    inset 0 0 60px rgba(0,0,0,.35),
+    0 15px 50px rgba(0,0,0,.7);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.3rem;
+}
+.table-label{color:rgba(255,255,255,.2);font-size:.7rem;letter-spacing:2px;text-transform:uppercase}
+.table-cards{display:flex;gap:.35rem;flex-wrap:wrap;justify-content:center;align-items:center;min-height:68px}
+
+/* log overlay */
+.log-wrap{
+  position:absolute;bottom:.5rem;left:50%;transform:translateX(-50%);
+  width:min(400px,60vw);
+  background:rgba(0,0,0,.5);border-radius:8px;border:1px solid rgba(255,255,255,.08);
+  max-height:64px;overflow-y:auto;padding:.3rem .6rem;
+}
+.log-wrap p{font-size:.7rem;color:#7abf7a;line-height:1.6}
+.log-wrap p.hl{color:var(--gold)}
+
+/* ── PLAYER SLOTS ────────────────────────── */
+.pslot{
+  position:absolute;display:flex;flex-direction:column;align-items:center;gap:.3rem;
+  pointer-events:none;
+}
+/* positions relative to table-wrap */
+.pslot.top   {top:-90px;  left:50%;transform:translateX(-50%)}
+.pslot.right {right:-110px;top:50%;transform:translateY(-50%)}
+.pslot.left  {left:-110px;top:50%;transform:translateY(-50%)}
+.pslot.bottom{bottom:-90px;left:50%;transform:translateX(-50%)}
+
+.avatar{
+  width:54px;height:54px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.3rem;font-weight:900;
+  border:3px solid rgba(255,255,255,.2);
+  box-shadow:0 3px 10px rgba(0,0,0,.5);
+  position:relative;
+}
+.avatar.active{
+  border-color:var(--gold);
+  box-shadow:0 0 0 3px rgba(240,192,64,.3),0 0 20px rgba(240,192,64,.4);
+}
+.avatar-colors{background:linear-gradient(135deg,#4a7fe0,#2a4fa0)}
+.avatar-color1{background:linear-gradient(135deg,#e05050,#a02020)}
+.avatar-color2{background:linear-gradient(135deg,#50a050,#206020)}
+.avatar-color3{background:linear-gradient(135deg,#a050c0,#602080)}
+
+/* card count badge on avatar */
+.card-count{
+  position:absolute;bottom:-4px;right:-4px;
+  background:#1a1a1a;border:1.5px solid rgba(255,255,255,.3);border-radius:10px;
+  padding:1px 5px;font-size:.65rem;color:#ccc;font-weight:700;
+}
+
+.pname{
+  background:rgba(0,0,0,.65);border-radius:6px;padding:.15rem .5rem;
+  font-size:.75rem;font-weight:700;white-space:nowrap;max-width:90px;
+  overflow:hidden;text-overflow:ellipsis;text-align:center;
+}
+.pchips{color:var(--gold);font-size:.7rem;font-weight:700}
+
+/* facedown cards for opponents */
+.opp-cards{display:flex;gap:-4px}
+.card-back{
+  width:22px;height:32px;border-radius:3px;
+  background:linear-gradient(135deg,#1a3a8a,#0a1a5a);
+  border:1px solid rgba(255,255,255,.2);
+  box-shadow:1px 1px 3px rgba(0,0,0,.5);
+  margin-right:-8px;
+}
+
+/* ── MY HAND AREA ────────────────────────── */
+.hand-area{
+  flex-shrink:0;width:100%;
+  background:rgba(0,0,0,.55);backdrop-filter:blur(8px);
+  border-top:1px solid rgba(255,255,255,.07);
+  padding:.5rem .8rem .6rem;
+  display:flex;flex-direction:column;gap:.45rem;
+}
+.hand-top{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.hand-label{font-size:.75rem;color:#6a8aaa;text-transform:uppercase;letter-spacing:1px}
+.specials-hint{color:var(--gold);font-size:.75rem;font-weight:700}
+.hand-cards{display:flex;flex-wrap:wrap;gap:.3rem;min-height:76px;align-items:flex-end}
+.actions{display:flex;gap:.5rem}
+.actions .btn{flex:1;min-width:70px;padding:.55rem;font-size:.85rem;border-radius:8px}
+
+/* ── CARD ────────────────────────────────── */
+.card{
+  width:48px;height:70px;background:var(--card);border-radius:6px;
+  border:1.5px solid #ddd;display:flex;flex-direction:column;
+  align-items:center;justify-content:space-between;
+  padding:3px 3px;cursor:pointer;user-select:none;
+  transition:transform .12s,box-shadow .12s,border-color .12s;
+  box-shadow:1px 2px 5px rgba(0,0,0,.5);position:relative;
+}
+.card:hover{transform:translateY(-8px);box-shadow:2px 8px 14px rgba(0,0,0,.5)}
+.card.sel{
+  transform:translateY(-14px);
+  border-color:var(--gold);
+  box-shadow:0 0 0 2px var(--gold),0 8px 20px rgba(240,192,64,.4);
+}
+.card.red .rank,.card.red .suit{color:var(--red)}
+.card.black .rank,.card.black .suit{color:var(--black)}
+.rank{font-size:.8rem;font-weight:900;line-height:1;align-self:flex-start}
+.suit{font-size:1.25rem;line-height:1}
+.rank-b{font-size:.8rem;font-weight:900;line-height:1;align-self:flex-end;transform:rotate(180deg)}
+.card.tc{width:42px;height:62px;cursor:default}
+.card.tc:hover{transform:none}
+
+/* ── ROUND END MODAL ─────────────────────── */
+#modal-ov{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);
+  z-index:100;align-items:center;justify-content:center;backdrop-filter:blur(4px);
+}
+#modal-ov.show{display:flex}
+.modal{
+  background:linear-gradient(160deg,#0d1f35,#060e1e);
+  border:1px solid rgba(240,192,64,.3);border-radius:16px;
+  padding:1.6rem;max-width:440px;width:92%;
+  box-shadow:0 0 40px rgba(240,192,64,.15);
+}
+.modal h2{color:var(--gold);font-size:1.3rem;text-align:center;margin-bottom:1rem}
+.pay-row{display:flex;justify-content:space-between;padding:.35rem 0;
+  border-bottom:1px solid rgba(255,255,255,.06);font-size:.85rem}
+.pay-row:last-of-type{border:none}
+.pay-neg{color:#ff7070}.pay-pos{color:#70ff70}
+.sp-tag{background:rgba(200,140,0,.2);border:1px solid rgba(200,140,0,.4);
+  border-radius:5px;padding:.15rem .5rem;color:var(--gold);font-size:.78rem;margin:.1rem;display:inline-block}
+.chip-row{display:flex;justify-content:space-between;padding:.25rem 0;font-size:.82rem;color:#aaa}
+
+/* toast */
+#toast{
+  position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);
+  padding:.55rem 1.4rem;border-radius:8px;font-size:.88rem;opacity:0;
+  transition:opacity .3s;pointer-events:none;z-index:200;white-space:nowrap;
+}
+#toast.show{opacity:1}
+
+/* scrollbar */
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:#3a6a3a;border-radius:2px}
+</style>
+</head>
+<body>
+
+<!-- ── LOBBY ───────────────────────────────── -->
+<div id="lobby">
+  <div class="lobby-title">โกยลาว</div>
+  <div class="lobby-sub">Koi Lao · Card Game</div>
+
+  <div class="lcard">
+    <h3>สร้างห้องใหม่</h3>
+    <input id="cn" placeholder="ชื่อของคุณ" maxlength="20">
+    <input id="cb" placeholder="เดิมพันต่อใบ (default 250)" type="number" min="1">
+    <button class="btn btn-gold" onclick="createRoom()">สร้างห้อง</button>
+  </div>
+
+  <div class="lor">── หรือ ──</div>
+
+  <div class="lcard">
+    <h3>เข้าร่วมห้อง</h3>
+    <input id="jn" placeholder="ชื่อของคุณ" maxlength="20">
+    <input id="jr" placeholder="รหัสห้อง" maxlength="6" style="text-transform:uppercase">
+    <button class="btn btn-green" onclick="joinRoom()">เข้าร่วม</button>
+  </div>
+</div>
+
+<!-- ── GAME ────────────────────────────────── -->
+<div id="game">
+
+  <!-- top bar -->
+  <div class="topbar">
+    <span class="badge badge-room" id="room-badge">------</span>
+    <span class="badge badge-bet"  id="bet-badge">เดิมพัน 0</span>
+    <span id="turn-badge" class="badge badge-turn">—</span>
+    <span id="countdown-badge">⏱ 30s</span>
+    <div class="topbar-btns">
+      <button class="btn btn-gray"  onclick="copyRoom()" style="padding:.25rem .65rem;font-size:.75rem">คัดลอกรหัส</button>
+      <button id="btn-start" class="btn btn-gold"  onclick="startGame()" style="display:none">เริ่มเกม</button>
+      <button id="btn-next"  class="btn btn-green" onclick="nextRound()"  style="display:none">รอบถัดไป</button>
+    </div>
+  </div>
+
+  <!-- scene -->
+  <div class="scene">
+    <div class="table-wrap" id="table-wrap">
+
+      <!-- felt -->
+      <div class="table-felt">
+        <div class="table-label">โต๊ะ</div>
+        <div class="table-cards" id="table-cards"></div>
+      </div>
+
+      <!-- player slots (populated by JS) -->
+      <div id="slot-top"    class="pslot top"></div>
+      <div id="slot-right"  class="pslot right"></div>
+      <div id="slot-left"   class="pslot left"></div>
+      <div id="slot-bottom" class="pslot bottom"></div>
+
+      <!-- log -->
+      <div class="log-wrap" id="log-box"></div>
+    </div>
+  </div>
+
+  <!-- my hand -->
+  <div class="hand-area">
+    <div class="hand-top">
+      <span class="hand-label">ไพ่ในมือ</span>
+      <span id="specials-hint" class="specials-hint"></span>
+    </div>
+    <div id="hand-cards" class="hand-cards"></div>
+    <div class="actions">
+      <button id="btn-play"  class="btn btn-gold"  onclick="playCards()" disabled>ลงไพ่</button>
+      <button id="btn-pass"  class="btn btn-gray"  onclick="passTurn()"  disabled>ผ่าน</button>
+      <button id="btn-knock" class="btn btn-red"   onclick="knock()"     disabled>น็อก ★</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL ───────────────────────────────── -->
+<div id="modal-ov">
+  <div class="modal">
+    <h2 id="modal-title">จบรอบ</h2>
+    <div id="modal-specials" style="margin-bottom:.6rem"></div>
+    <div id="modal-payments"></div>
+    <hr style="border-color:rgba(255,255,255,.08);margin:.7rem 0">
+    <div id="modal-chips"></div>
+    <button class="btn btn-green" style="margin-top:1rem" onclick="closeModal()">ปิด</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- ── JS ─────────────────────────────────── -->
+<script>
+const socket = io();
+let roomId = null, isHost = false, myTurn = false, gamePhase = 'lobby';
+let selected = new Set();
+let lastCurrentPlayer = null;
+let countdownVal = 0, countdownInterval = null;
+
+// avatar colors cycle
+const AVATAR_COLS = ['avatar-colors','avatar-color1','avatar-color2','avatar-color3'];
+
+// ── socket events ─────────────────────────
+socket.on('joined', d => {
+  roomId = d.room_id;
+  document.getElementById('lobby').style.display = 'none';
+  document.getElementById('game').style.display  = 'flex';
+  document.getElementById('room-badge').textContent = roomId;
+});
+socket.on('state',     renderState);
+socket.on('round_end', showModal);
+socket.on('error',     d => toast(d.msg, true));
+
+// ── actions ──────────────────────────────
+function createRoom(){
+  socket.emit('create_room',{name:val('cn')||'ผู้เล่น',bet:parseInt(val('cb'))||250});
+}
+function joinRoom(){
+  const r=val('jr').toUpperCase();
+  if(!r){toast('กรุณาใส่รหัสห้อง');return}
+  socket.emit('join_room',{name:val('jn')||'ผู้เล่น',room_id:r});
+}
+function startGame()  {socket.emit('start_game',  {room_id:roomId})}
+function passTurn()   {socket.emit('pass_turn',   {room_id:roomId});selected.clear()}
+function knock()      {socket.emit('knock',        {room_id:roomId})}
+function nextRound()  {
+  socket.emit('next_round',{room_id:roomId});
+  closeModal();
+  document.getElementById('btn-next').style.display='none';
+}
+function playCards(){
+  if(!selected.size){toast('เลือกไพ่ก่อน');return}
+  socket.emit('play_cards',{room_id:roomId,indices:[...selected]});
+  selected.clear();
+}
+function copyRoom(){
+  navigator.clipboard.writeText(roomId).then(()=>toast('คัดลอกรหัสแล้ว'));
+}
+
+// ── render state ─────────────────────────
+function renderState(s){
+  gamePhase = s.phase;
+  myTurn    = s.is_my_turn;
+
+  // countdown
+  if(s.phase==='playing' && s.current_player !== lastCurrentPlayer){
+    lastCurrentPlayer = s.current_player;
+    startCountdown(s.turn_timeout||30);
+  }
+  if(s.phase!=='playing') stopCountdown();
+
+  // badges
+  document.getElementById('bet-badge').textContent = `เดิมพัน ${s.bet.toLocaleString()} ต่อใบ`;
+  const tb = document.getElementById('turn-badge');
+  if(s.phase==='playing'){
+    tb.textContent = myTurn ? '★ ตาของคุณ!' : `ตา ${s.current_player}`;
+    tb.className   = 'badge badge-turn'+(myTurn?' mine':'');
+  } else if(s.phase==='lobby'){
+    tb.textContent = `รอผู้เล่น ${s.players.length}/4`;
+    tb.className   = 'badge badge-turn';
+  }
+
+  // host buttons
+  const me = s.players.find(p=>p.is_me);
+  isHost = me && s.host===me.name;
+  document.getElementById('btn-start').style.display = (isHost&&s.phase==='lobby') ? 'inline-block':'none';
+
+  // render players around table
+  renderPlayers(s);
+
+  // table cards
+  const tc = document.getElementById('table-cards');
+  tc.innerHTML = s.table.length
+    ? s.table.map(c=>cardHTML(c,'tc')).join('')
+    : '<span style="color:rgba(255,255,255,.25);font-size:.8rem">ว่าง</span>';
+
+  // my hand
+  const hc = document.getElementById('hand-cards');
+  hc.innerHTML = s.my_hand.map((c,i)=>`
+    <div class="card ${c.color==='แดง'?'red':'black'} ${selected.has(i)?'sel':''}" onclick="toggleCard(${i})">
+      <span class="rank">${esc(c.rank)}</span>
+      <span class="suit">${c.suit}</span>
+      <span class="rank-b">${esc(c.rank)}</span>
+    </div>`).join('');
+
+  // specials
+  const sh = document.getElementById('specials-hint');
+  sh.textContent = s.specials_preview.length ? `★ ${s.specials_preview.join(' / ')}` : '';
+
+  // buttons
+  const playing = s.phase==='playing';
+  document.getElementById('btn-play').disabled  = !myTurn||!playing;
+  document.getElementById('btn-pass').disabled  = !myTurn||!playing;
+  document.getElementById('btn-knock').disabled = !playing;
+
+  // log
+  const lb = document.getElementById('log-box');
+  lb.innerHTML = s.log.map(l=>`<p class="${(l.includes('★')||l.includes('น็อก'))?'hl':''}">${esc(l)}</p>`).join('');
+  lb.scrollTop = lb.scrollHeight;
+}
+
+// ── player slots ─────────────────────────
+const SLOT_NAMES_2 = ['bottom','top'];
+const SLOT_NAMES_3 = ['bottom','right','left'];
+const SLOT_NAMES_4 = ['bottom','right','top','left'];
+
+function renderPlayers(s){
+  const n       = s.players.length;
+  const myIdx   = s.players.findIndex(p=>p.is_me);
+  const slotMap = n===2?SLOT_NAMES_2 : n===3?SLOT_NAMES_3 : SLOT_NAMES_4;
+
+  // clear all slots
+  ['top','right','left','bottom'].forEach(sl=>{
+    document.getElementById('slot-'+sl).innerHTML='';
+  });
+
+  s.players.forEach((p,i)=>{
+    if(p.is_me) return;   // me is rendered in hand-area, not in slot
+    const rel  = (i - myIdx + n + n) % n;
+    const slot = slotMap[rel] || 'top';
+    const el   = document.getElementById('slot-'+slot);
+    const col  = AVATAR_COLS[i % AVATAR_COLS.length];
+    const init = esc((p.name||'?')[0].toUpperCase());
+
+    // facedown cards
+    const backs = Array(Math.min(p.card_count,9)).fill(0)
+      .map(()=>'<div class="card-back"></div>').join('');
+
+    el.innerHTML = `
+      <div class="avatar ${col} ${p.is_current?'active':''}">
+        ${init}
+        <span class="card-count">${p.card_count}</span>
+      </div>
+      <div class="pname" title="${esc(p.name)}">${esc(p.name)}</div>
+      <div class="pchips">💰 ${p.chips.toLocaleString()}</div>
+      <div class="opp-cards">${backs}</div>`;
+  });
+
+  // show "me" slot at bottom with just avatar (hand is separate below)
+  if(myIdx>=0){
+    const me  = s.players[myIdx];
+    const col = AVATAR_COLS[myIdx % AVATAR_COLS.length];
+    const el  = document.getElementById('slot-bottom');
+    el.innerHTML = `
+      <div class="avatar ${col} ${me.is_current?'active':''}">
+        ${esc((me.name||'?')[0].toUpperCase())}
+      </div>
+      <div class="pname">${esc(me.name)} <span style="color:#aaa;font-size:.65rem">(คุณ)</span></div>
+      <div class="pchips">💰 ${me.chips.toLocaleString()}</div>`;
+  }
+}
+
+// ── card interact ─────────────────────────
+function toggleCard(i){
+  if(!myTurn) return;
+  selected.has(i)?selected.delete(i):selected.add(i);
+  document.querySelectorAll('#hand-cards .card').forEach((el,idx)=>{
+    el.classList.toggle('sel', selected.has(idx));
+  });
+}
+
+// ── modal ─────────────────────────────────
+function showModal(data){
+  document.getElementById('modal-title').textContent =
+    `🏆 ${data.winner} ชนะ! +${data.total_won.toLocaleString()} ชิป`;
+
+  document.getElementById('modal-specials').innerHTML =
+    (data.specials||[]).map(s=>`<span class="sp-tag">★ ${esc(s.name)} ×${s.mult}</span>`).join('');
+
+  document.getElementById('modal-payments').innerHTML =
+    data.payments.map(p=>`
+      <div class="pay-row">
+        <span>${esc(p.name)} (${p.cards_left}ใบ) ${esc(p.note)}</span>
+        <span class="pay-neg">−${p.amount.toLocaleString()}</span>
+      </div>`).join('');
+
+  document.getElementById('modal-chips').innerHTML =
+    Object.entries(data.chips).map(([n,c])=>`
+      <div class="chip-row">
+        <span>${esc(n)}</span>
+        <span style="color:${c>=10000?'#90ff90':'#ff9090'}">${c.toLocaleString()} ชิป</span>
+      </div>`).join('');
+
+  document.getElementById('modal-ov').classList.add('show');
+  if(isHost) document.getElementById('btn-next').style.display='inline-block';
+}
+function closeModal(){ document.getElementById('modal-ov').classList.remove('show') }
+
+// ── countdown ─────────────────────────────
+function startCountdown(sec){
+  stopCountdown();
+  countdownVal = sec;
+  const el = document.getElementById('countdown-badge');
+  el.style.display='inline-block';
+  el.textContent=`⏱ ${countdownVal}s`;
+  countdownInterval = setInterval(()=>{
+    countdownVal--;
+    if(countdownVal<=0){stopCountdown();return}
+    el.textContent=`⏱ ${countdownVal}s`;
+    el.style.color = countdownVal<=10?'#ff4040':'#ff9090';
+  },1000);
+}
+function stopCountdown(){
+  clearInterval(countdownInterval);
+  countdownInterval=null;
+  document.getElementById('countdown-badge').style.display='none';
+}
+
+// ── utils ─────────────────────────────────
+function cardHTML(c,extra=''){
+  const col=c.color==='แดง'?'red':'black';
+  return `<div class="card ${col} ${extra}">
+    <span class="rank">${esc(c.rank)}</span>
+    <span class="suit">${c.suit}</span>
+    <span class="rank-b">${esc(c.rank)}</span>
+  </div>`;
+}
+function val(id){return document.getElementById(id).value.trim()}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+let toastTimer;
+function toast(msg,err=false){
+  const el=document.getElementById('toast');
+  el.textContent=msg;
+  el.style.background=err?'#8b1a1a':'#1a5a1a';
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),2500);
+}
+</script>
+</body>
+</html>
