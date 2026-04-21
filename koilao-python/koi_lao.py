@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-โกยลาว (Koi Lao) - เกมไพ่
+โคยลาว (Koi Lao) - เกมไพ่
 กฎกติกาตามที่กำหนด: แต้ม 2>A>K>Q>J>10>9>8>7>6>5>4>3
 """
 
@@ -89,7 +89,11 @@ def classify(cards: List[Card]) -> Optional[str]:
     ranks = [c.rank for c in cards]
 
     if n == 2:
-        return 'PAIR' if ranks[0] == ranks[1] else None
+        if ranks[0] != ranks[1]:
+            return None
+        if len({SUIT_COLOR[c.suit] for c in cards}) != 1:
+            return None
+        return 'PAIR'
 
     if n == 3:
         if len(set(ranks)) == 1:
@@ -118,7 +122,7 @@ def _top(cards: List[Card]) -> Card:
 
 
 def beats(table: List[Card], play: List[Card]) -> bool:
-    """True ถ้า play ชนะ table ได้ตามกฎโกยลาว"""
+    """True ถ้า play ชนะ table ได้ตามกฎโคยลาว"""
     if not table:
         return True
 
@@ -141,18 +145,16 @@ def beats(table: List[Card], play: List[Card]) -> bool:
             return _top(play) > _top(table)
         return True
 
-    # STR3 ชนะ SINGLE ทุกใบยกเว้น 2 หรือชนะ STR3 ที่ต่ำกว่า
     if pt == 'STR3':
-        if tt == 'SINGLE':
-            return table[0].rank != '2'
-        if tt == 'STR3':
-            return _top(play) > _top(table)
-        return False
+        if tt != 'STR3':
+            return False
+        if _top(play).suit != _top(table).suit:
+            return False
+        return _top(play) > _top(table)
 
-    # TRIPLE ชนะ SINGLE ที่เป็น J/Q/K/A หรือชนะ TRIPLE ที่ต่ำกว่า
     if pt == 'TRIPLE':
         if tt == 'SINGLE':
-            return play[0].rank in HIGH_RANKS
+            return table[0].rank in {'10','J','Q','K','A'}
         if tt == 'TRIPLE':
             return _top(play) > _top(table)
         return False
@@ -190,49 +192,53 @@ def find_specials(hand: List[Card]) -> List[SpecialHand]:
     twos = by_rank.get('2', [])
     if len(twos) == 4:
         found.append(('ตอง 2222', 10, twos[:]))
-    elif len(twos) == 3:
-        # ตอง 222 → x5
-        found.append(('ตอง 222', 5, twos[:]))
+
+    # ตอง 3 ใบ 10/J/Q/K/A → x5
+    high = {'10', 'J', 'Q', 'K', 'A'}
+    for rank in high:
+        cards = by_rank.get(rank, [])
+        if len(cards) >= 3:
+            found.append((f'ตอง {rank}', 5, cards[:3]))
 
     # ตอง 4 ตัวอื่นๆ → x5
-    for rank, cards in by_rank.items():
-        if rank != '2' and len(cards) == 4:
-            found.append((f'ตอง {rank}x4', 5, cards[:]))
+    # for rank, cards in by_rank.items():
+    #     if rank != '2' and len(cards) == 4:
+    #         found.append((f'ตอง {rank}x4', 5, cards[:]))
 
-    # ไพ่สี 9 ใบ (มือ 9 ใบสีเดียวกัน) → x5
-    if len(hand) == 9 and len({c.color for c in hand}) == 1:
-        found.append(('ไพ่สี 9 ใบ', 5, hand[:]))
+    # ไพ่สีเดียวทั้งมือ (≥9 ใบ) → x5
+    if len(hand) >= 9 and len({c.color for c in hand}) == 1:
+        found.append((f'ไพ่สี {len(hand)} ใบ', 5, hand[:]))
 
-    # ไพ่เรียง ≥4 ดอกเดียวกัน → x5
-    by_suit: dict = {}
-    for c in hand:
-        by_suit.setdefault(c.suit, []).append(c)
+    # ไพ่เรียง ≥5 ดอกเดียวกัน → x5
+    # by_suit: dict = {}
+    # for c in hand:
+    #     by_suit.setdefault(c.suit, []).append(c)
 
-    best_run: Optional[List[Card]] = None
-    for cards in by_suit.values():
-        sc = sorted(cards)
-        cur: List[Card] = [sc[0]]
-        for i in range(1, len(sc)):
-            if sc[i].rv - sc[i-1].rv == 1:
-                cur.append(sc[i])
-            else:
-                if len(cur) >= 4 and (best_run is None or len(cur) > len(best_run)):
-                    best_run = cur[:]
-                cur = [sc[i]]
-        if len(cur) >= 4 and (best_run is None or len(cur) > len(best_run)):
-            best_run = cur[:]
-    if best_run:
-        found.append((f'ไพ่เรียง {len(best_run)} ดอกเดียวกัน', 5, best_run))
+    # best_run: Optional[List[Card]] = None
+    # for cards in by_suit.values():
+    #     sc = sorted(cards)
+    #     cur: List[Card] = [sc[0]]
+    #     for i in range(1, len(sc)):
+    #         if sc[i].rv - sc[i-1].rv == 1:
+    #             cur.append(sc[i])
+    #         else:
+    #             if len(cur) >= 5 and (best_run is None or len(cur) > len(best_run)):
+    #                 best_run = cur[:]
+    #             cur = [sc[i]]
+    #     if len(cur) >= 5 and (best_run is None or len(cur) > len(best_run)):
+    #         best_run = cur[:]
+    # if best_run:
+    #     found.append((f'ไพ่เรียง {len(best_run)} ดอกเดียวกัน', 5, best_run))
 
     # ไพ่ต่ำสิบ (ทุกใบเป็น 3-9) → x5
     low = {'3','4','5','6','7','8','9'}
     if all(c.rank in low for c in hand):
         found.append(('ไพ่ต่ำสิบ', 5, hand[:]))
 
-    # ไพ่ 5 ขอบ / ฝรั่ง (J-Q-K ≥5 ใบ) → x5
-    faces = [c for c in hand if c.rank in FACE_RANKS]
-    if len(faces) >= 5:
-        found.append(('ไพ่ 5 ขอบ (J-Q-K)', 5, faces[:]))
+    # # ไพ่ 5 ขอบ / ฝรั่ง (J-Q-K ≥5 ใบ) → x5
+    # faces = [c for c in hand if c.rank in FACE_RANKS]
+    # if len(faces) >= 5:
+    #     found.append(('ไพ่ 5 ขอบ (J-Q-K)', 5, faces[:]))
 
     return found
 
@@ -486,7 +492,7 @@ class KoiLaoGame:
 # ─────────────────────────────────────────
 def main():
     print("╔══════════════════════════════════════╗")
-    print("║         โกยลาว  —  Koi Lao           ║")
+    print("║         โคยลาว  —  Koi Lao           ║")
     print("╚══════════════════════════════════════╝\n")
 
     while True:

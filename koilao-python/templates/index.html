@@ -2,8 +2,8 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>โกยลาว</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>โคยลาว</title>
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -11,130 +11,136 @@
   --gold:#f0c040;--gold2:#c89010;
   --felt:#1e7a1e;--felt2:#145814;--felt3:#0e440e;
   --wood:#7a3a08;--wood2:#5a2a04;
-  --bg1:#060e1e;--bg2:#0a1830;
-  --panel:rgba(0,0,0,.72);
+  --bg1:#060e1e;
   --red:#e03030;--black:#111;
   --card:#fffef5;
+  --av:54px;
 }
-html,body{width:100%;height:100%;overflow:hidden;font-family:'Segoe UI',sans-serif;color:#fff}
+html,body{width:100%;height:100%;overflow:hidden;font-family:'Segoe UI',sans-serif;color:#fff;
+  -webkit-tap-highlight-color:transparent}
 body{background:radial-gradient(ellipse at 50% 30%,#0d2040 0%,var(--bg1) 100%)}
-
-/* ── glow orbs background ───────────────── */
 body::before,body::after{
-  content:'';position:fixed;border-radius:50%;filter:blur(80px);pointer-events:none;z-index:0;
-}
+  content:'';position:fixed;border-radius:50%;filter:blur(80px);pointer-events:none;z-index:0}
 body::before{width:600px;height:600px;top:-100px;left:-100px;background:rgba(30,80,200,.18)}
-body::after {width:500px;height:500px;bottom:-80px;right:-80px;background:rgba(0,160,100,.14)}
+body::after{width:500px;height:500px;bottom:-80px;right:-80px;background:rgba(0,160,100,.14)}
 
 /* ── LOBBY ──────────────────────────────── */
 #lobby{
   position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;gap:1.4rem;padding:1.5rem;
+  align-items:center;justify-content:center;gap:1.2rem;padding:1.2rem;
   background:radial-gradient(ellipse at 50% 30%,#0d2040 0%,#040a14 100%);
+  overflow-y:auto;
 }
-.lobby-title{font-size:3rem;font-weight:900;color:var(--gold);letter-spacing:3px;
+.lobby-title{font-size:clamp(2rem,8vw,3rem);font-weight:900;color:var(--gold);letter-spacing:3px;
   text-shadow:0 0 30px rgba(240,192,64,.5),0 2px 0 var(--gold2)}
-.lobby-sub{color:#7a9abf;font-size:.9rem;margin-top:-.6rem}
+.lobby-sub{color:#7a9abf;font-size:.9rem;margin-top:-.5rem}
 .lcard{background:rgba(255,255,255,.05);backdrop-filter:blur(10px);
-  border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:1.4rem;width:100%;max-width:380px}
-.lcard h3{color:var(--gold);font-size:.9rem;letter-spacing:1px;text-transform:uppercase;margin-bottom:.8rem}
-input{width:100%;padding:.65rem 1rem;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);
-  border-radius:8px;color:#fff;font-size:.95rem;margin-bottom:.6rem}
+  border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:1.2rem;width:100%;max-width:380px}
+.lcard h3{color:var(--gold);font-size:.85rem;letter-spacing:1px;text-transform:uppercase;margin-bottom:.7rem}
+input{width:100%;padding:.7rem 1rem;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);
+  border-radius:8px;color:#fff;font-size:1rem;margin-bottom:.55rem;-webkit-appearance:none}
 input:focus{outline:none;border-color:var(--gold)}
 input::placeholder{color:#5a7a9a}
-.btn{width:100%;padding:.7rem;border:none;border-radius:9px;cursor:pointer;
-  font-size:.95rem;font-weight:700;transition:all .15s}
+.btn{width:100%;padding:.75rem;border:none;border-radius:9px;cursor:pointer;
+  font-size:1rem;font-weight:700;transition:all .15s;touch-action:manipulation}
 .btn-gold{background:linear-gradient(135deg,#f0c040,#c89010);color:#111}
-.btn-gold:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn-gold:active{filter:brightness(.9)}
 .btn-green{background:linear-gradient(135deg,#2a8a2a,#1a6a1a);color:#fff}
-.btn-green:hover{filter:brightness(1.15);transform:translateY(-1px)}
+.btn-green:active{filter:brightness(.9)}
 .btn-gray{background:rgba(255,255,255,.12);color:#ccc}
-.btn-gray:hover{background:rgba(255,255,255,.18)}
+.btn-gray:active{background:rgba(255,255,255,.2)}
 .btn-red{background:linear-gradient(135deg,#cc2020,#991010);color:#fff}
-.btn-red:hover{filter:brightness(1.1)}
-.lor{text-align:center;color:#3a5a7a;font-size:.8rem;margin:.2rem 0}
+.btn-red:active{filter:brightness(.9)}
+.lor{text-align:center;color:#3a5a7a;font-size:.8rem;margin:.1rem 0}
 
-/* ── GAME SCENE ─────────────────────────── */
+/* player count selector */
+.setting-label{color:#7a9abf;font-size:.8rem;margin-bottom:.35rem}
+.pc-btns{display:flex;gap:.4rem;margin-bottom:.5rem}
+.pc-btn{
+  flex:1;padding:.45rem .3rem;border:1px solid rgba(255,255,255,.18);
+  background:rgba(255,255,255,.07);color:#ccc;border-radius:8px;
+  cursor:pointer;font-size:.88rem;font-weight:700;transition:all .15s;
+  display:flex;flex-direction:column;align-items:center;gap:1px;
+}
+.pc-btn.active{background:var(--gold);color:#111;border-color:var(--gold)}
+.pc-btn:hover:not(.active){background:rgba(255,255,255,.13)}
+.pc-note{font-size:.6rem;font-weight:500;opacity:.75}
+/* cards slider */
+.card-slider{width:100%;accent-color:var(--gold);cursor:pointer;margin:.2rem 0}
+.cpp-auto{font-size:.78rem;color:#7abf7a;padding:.3rem .5rem;
+  background:rgba(0,100,0,.15);border-radius:6px;border:1px solid rgba(0,200,0,.15)}
+
+/* ── GAME LAYOUT ─────────────────────────── */
 #game{display:none;position:fixed;inset:0;flex-direction:column;align-items:center;z-index:1}
 
-/* top bar */
+/* ── TOP BAR ─────────────────────────────── */
 .topbar{
-  width:100%;display:flex;align-items:center;gap:.6rem;padding:.45rem 1rem;
-  background:rgba(0,0,0,.55);backdrop-filter:blur(8px);
-  border-bottom:1px solid rgba(255,255,255,.06);z-index:10;flex-shrink:0;
+  width:100%;display:flex;align-items:center;gap:.4rem;
+  padding:.4rem .7rem;flex-shrink:0;
+  background:rgba(0,0,0,.6);backdrop-filter:blur(8px);
+  border-bottom:1px solid rgba(255,255,255,.07);z-index:10;
+  flex-wrap:wrap;
 }
-.badge{border-radius:6px;padding:.2rem .65rem;font-size:.78rem;font-weight:700}
+.badge{border-radius:6px;padding:.2rem .55rem;font-size:.75rem;font-weight:700;white-space:nowrap}
 .badge-room{background:rgba(240,192,64,.2);border:1px solid rgba(240,192,64,.4);color:var(--gold)}
-.badge-bet {background:rgba(255,200,0,.12);color:#f0d070;border:1px solid rgba(255,200,0,.25)}
+.badge-bet{background:rgba(255,200,0,.1);color:#f0d070;border:1px solid rgba(255,200,0,.2)}
 .badge-turn{
-  margin-left:auto;background:rgba(0,80,0,.5);border:1px solid rgba(80,200,80,.3);
-  color:#80ff80;padding:.2rem .9rem;font-size:.8rem;font-weight:700;
+  background:rgba(0,80,0,.5);border:1px solid rgba(80,200,80,.3);
+  color:#80ff80;padding:.2rem .8rem;font-size:.78rem;font-weight:700;
 }
 .badge-turn.mine{background:rgba(0,120,0,.7);border-color:rgba(120,255,120,.5);
   color:#c0ffc0;animation:glow 1s ease-in-out infinite alternate}
 @keyframes glow{from{box-shadow:none}to{box-shadow:0 0 10px rgba(100,255,100,.5)}}
 #countdown-badge{
   background:rgba(120,0,0,.6);border:1px solid rgba(255,80,80,.4);
-  color:#ff9090;padding:.2rem .7rem;border-radius:6px;font-size:.8rem;font-weight:700;
-  display:none;min-width:3.2rem;text-align:center;
+  color:#ff9090;padding:.2rem .6rem;border-radius:6px;font-size:.78rem;font-weight:700;
+  display:none;min-width:3rem;text-align:center;
 }
-.topbar-btns{display:flex;gap:.4rem;margin-left:.3rem}
-.topbar-btns .btn{width:auto;padding:.25rem .8rem;font-size:.78rem;border-radius:6px}
+.topbar-right{display:flex;gap:.35rem;margin-left:auto;align-items:center}
+.topbar-right .btn{width:auto;padding:.22rem .7rem;font-size:.72rem;border-radius:6px}
 
-/* ── TABLE AREA ──────────────────────────── */
+/* ── SCENE ───────────────────────────────── */
 .scene{
   flex:1;display:flex;align-items:center;justify-content:center;
-  position:relative;width:100%;overflow:hidden;
+  position:relative;width:100%;overflow:hidden;min-height:0;
 }
 
 /* oval table */
 .table-wrap{
   position:relative;
-  width:min(560px, 70vw);
-  height:min(300px, 38vw);
+  width:min(560px,68vw);
+  height:min(290px,37vw);
 }
 .table-felt{
   width:100%;height:100%;border-radius:50%;
   background:radial-gradient(ellipse at 50% 40%,#27922a 0%,var(--felt) 50%,var(--felt2) 80%,var(--felt3) 100%);
   border:10px solid var(--wood);
-  box-shadow:
-    0 0 0 4px var(--wood2),
-    0 0 0 6px rgba(255,200,100,.15),
-    inset 0 0 60px rgba(0,0,0,.35),
-    0 15px 50px rgba(0,0,0,.7);
+  box-shadow:0 0 0 4px var(--wood2),0 0 0 6px rgba(255,200,100,.12),
+    inset 0 0 60px rgba(0,0,0,.35),0 15px 50px rgba(0,0,0,.7);
   display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.3rem;
 }
-.table-label{color:rgba(255,255,255,.2);font-size:.7rem;letter-spacing:2px;text-transform:uppercase}
-.table-cards{display:flex;gap:.35rem;flex-wrap:wrap;justify-content:center;align-items:center;min-height:68px}
-
-/* log overlay */
-.log-wrap{
-  position:absolute;bottom:.5rem;left:50%;transform:translateX(-50%);
-  width:min(400px,60vw);
-  background:rgba(0,0,0,.5);border-radius:8px;border:1px solid rgba(255,255,255,.08);
-  max-height:64px;overflow-y:auto;padding:.3rem .6rem;
-}
-.log-wrap p{font-size:.7rem;color:#7abf7a;line-height:1.6}
-.log-wrap p.hl{color:var(--gold)}
+.table-label{color:rgba(255,255,255,.18);font-size:.65rem;letter-spacing:2px;text-transform:uppercase}
+.table-cards{display:flex;gap:.3rem;flex-wrap:wrap;justify-content:center;align-items:center;min-height:62px}
 
 /* ── PLAYER SLOTS ────────────────────────── */
 .pslot{
-  position:absolute;display:flex;flex-direction:column;align-items:center;gap:.3rem;
+  position:absolute;display:flex;flex-direction:column;align-items:center;gap:.25rem;
   pointer-events:none;
 }
-/* positions relative to table-wrap */
-.pslot.top   {top:-90px;  left:50%;transform:translateX(-50%)}
-.pslot.right {right:-110px;top:50%;transform:translateY(-50%)}
-.pslot.left  {left:-110px;top:50%;transform:translateY(-50%)}
-.pslot.bottom{bottom:-90px;left:50%;transform:translateX(-50%)}
+.pslot.top     {top:calc(-1 * var(--av) - 38px);left:50%;transform:translateX(-50%)}
+.pslot.right   {right:calc(-1 * var(--av) - 58px);top:50%;transform:translateY(-50%)}
+.pslot.left    {left:calc(-1 * var(--av) - 58px);top:50%;transform:translateY(-50%)}
+.pslot.bottom  {bottom:calc(-1 * var(--av) - 38px);left:50%;transform:translateX(-50%)}
+/* 5-player top corners */
+.pslot.topleft {top:calc(-1 * var(--av) - 38px);left:18%;transform:translateX(-50%)}
+.pslot.topright{top:calc(-1 * var(--av) - 38px);right:18%;transform:translateX(50%)}
 
 .avatar{
-  width:54px;height:54px;border-radius:50%;
+  width:var(--av);height:var(--av);border-radius:50%;
   display:flex;align-items:center;justify-content:center;
-  font-size:1.3rem;font-weight:900;
+  font-size:1.25rem;font-weight:900;
   border:3px solid rgba(255,255,255,.2);
-  box-shadow:0 3px 10px rgba(0,0,0,.5);
-  position:relative;
+  box-shadow:0 3px 10px rgba(0,0,0,.5);position:relative;
 }
 .avatar.active{
   border-color:var(--gold);
@@ -144,56 +150,100 @@ input::placeholder{color:#5a7a9a}
 .avatar-color1{background:linear-gradient(135deg,#e05050,#a02020)}
 .avatar-color2{background:linear-gradient(135deg,#50a050,#206020)}
 .avatar-color3{background:linear-gradient(135deg,#a050c0,#602080)}
-
-/* card count badge on avatar */
 .card-count{
   position:absolute;bottom:-4px;right:-4px;
   background:#1a1a1a;border:1.5px solid rgba(255,255,255,.3);border-radius:10px;
-  padding:1px 5px;font-size:.65rem;color:#ccc;font-weight:700;
+  padding:1px 5px;font-size:.6rem;color:#ccc;font-weight:700;
 }
-
 .pname{
-  background:rgba(0,0,0,.65);border-radius:6px;padding:.15rem .5rem;
-  font-size:.75rem;font-weight:700;white-space:nowrap;max-width:90px;
+  background:rgba(0,0,0,.65);border-radius:6px;padding:.12rem .45rem;
+  font-size:.72rem;font-weight:700;white-space:nowrap;max-width:88px;
   overflow:hidden;text-overflow:ellipsis;text-align:center;
 }
-.pchips{color:var(--gold);font-size:.7rem;font-weight:700}
-
-/* facedown cards for opponents */
-.opp-cards{display:flex;gap:-4px}
+.pchips{color:var(--gold);font-size:.67rem;font-weight:700}
+.dc-badge{
+  display:inline-block;background:#c02020;color:#fff;
+  font-size:.55rem;border-radius:3px;padding:.05rem .28rem;margin-left:.25rem;
+  vertical-align:middle;
+}
+.dc-avatar{ opacity:.45; filter:grayscale(80%); }
+.kick-btn{
+  background:rgba(200,30,30,.75);border:1px solid #e06060;color:#fff;
+  font-size:.6rem;border-radius:5px;padding:.15rem .45rem;cursor:pointer;
+  margin-top:.15rem;touch-action:manipulation;
+}
+.kick-btn:active{ filter:brightness(.8); }
+.opp-cards{display:flex}
 .card-back{
-  width:22px;height:32px;border-radius:3px;
+  width:18px;height:26px;border-radius:3px;
   background:linear-gradient(135deg,#1a3a8a,#0a1a5a);
   border:1px solid rgba(255,255,255,.2);
   box-shadow:1px 1px 3px rgba(0,0,0,.5);
-  margin-right:-8px;
+  margin-right:-7px;
 }
 
-/* ── MY HAND AREA ────────────────────────── */
+/* ── HISTORY STRIP ───────────────────────── */
+#history-strip{
+  flex-shrink:0;width:100%;height:72px;
+  background:rgba(0,0,0,.45);backdrop-filter:blur(6px);
+  border-top:1px solid rgba(255,255,255,.06);
+  border-bottom:1px solid rgba(255,255,255,.06);
+  display:flex;align-items:center;gap:.5rem;
+  overflow-x:auto;overflow-y:hidden;
+  padding:0 .7rem;scroll-behavior:smooth;
+}
+#history-strip::-webkit-scrollbar{height:2px}
+#history-strip::-webkit-scrollbar-thumb{background:#2a4a2a;border-radius:1px}
+.hist-empty{font-size:.62rem;color:rgba(255,255,255,.2);white-space:nowrap;flex-shrink:0}
+.hist-entry{
+  display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+  flex-shrink:0;padding:.3rem .45rem;
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.1);border-radius:8px;
+  transition:opacity .2s;
+}
+.hist-entry.new-entry{animation:slideIn .25s ease-out}
+@keyframes slideIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.hist-who{
+  font-size:.58rem;font-weight:700;color:#7abf7a;white-space:nowrap;
+  max-width:90px;overflow:hidden;text-overflow:ellipsis;
+}
+.hist-who.hl{color:var(--gold)}
+.hist-cards{display:flex;gap:2px}
+
+/* ── HAND AREA ───────────────────────────── */
 .hand-area{
   flex-shrink:0;width:100%;
-  background:rgba(0,0,0,.55);backdrop-filter:blur(8px);
-  border-top:1px solid rgba(255,255,255,.07);
-  padding:.5rem .8rem .6rem;
-  display:flex;flex-direction:column;gap:.45rem;
+  background:rgba(0,0,0,.6);backdrop-filter:blur(8px);
+  border-top:1px solid rgba(255,255,255,.08);
+  padding:.5rem .7rem .55rem;
+  display:flex;flex-direction:column;gap:.4rem;
+  touch-action:pan-x;
 }
 .hand-top{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
-.hand-label{font-size:.75rem;color:#6a8aaa;text-transform:uppercase;letter-spacing:1px}
-.specials-hint{color:var(--gold);font-size:.75rem;font-weight:700}
-.hand-cards{display:flex;flex-wrap:wrap;gap:.3rem;min-height:76px;align-items:flex-end}
-.actions{display:flex;gap:.5rem}
-.actions .btn{flex:1;min-width:70px;padding:.55rem;font-size:.85rem;border-radius:8px}
+.hand-label{font-size:.72rem;color:#6a8aaa;text-transform:uppercase;letter-spacing:1px}
+.specials-hint{color:var(--gold);font-size:.72rem;font-weight:700}
+.hand-cards{
+  display:flex;gap:.28rem;align-items:flex-end;
+  overflow-x:auto;padding-top:18px;padding-bottom:.15rem;min-height:72px;
+  -webkit-overflow-scrolling:touch;
+}
+.hand-cards::-webkit-scrollbar{height:2px}
+.hand-cards::-webkit-scrollbar-thumb{background:#3a5a3a;border-radius:1px}
+.actions{display:flex;gap:.45rem}
+.actions .btn{flex:1;padding:.6rem .4rem;font-size:.88rem;border-radius:8px;min-height:44px}
 
-/* ── CARD ────────────────────────────────── */
+/* ── CARDS ───────────────────────────────── */
 .card{
-  width:48px;height:70px;background:var(--card);border-radius:6px;
+  width:46px;height:66px;background:var(--card);border-radius:6px;
   border:1.5px solid #ddd;display:flex;flex-direction:column;
   align-items:center;justify-content:space-between;
-  padding:3px 3px;cursor:pointer;user-select:none;
+  padding:3px;cursor:pointer;user-select:none;flex-shrink:0;
   transition:transform .12s,box-shadow .12s,border-color .12s;
   box-shadow:1px 2px 5px rgba(0,0,0,.5);position:relative;
+  touch-action:manipulation;
 }
-.card:hover{transform:translateY(-8px);box-shadow:2px 8px 14px rgba(0,0,0,.5)}
+.card:active{transform:translateY(-8px);box-shadow:2px 8px 14px rgba(0,0,0,.5)}
 .card.sel{
   transform:translateY(-14px);
   border-color:var(--gold);
@@ -201,65 +251,201 @@ input::placeholder{color:#5a7a9a}
 }
 .card.red .rank,.card.red .suit{color:var(--red)}
 .card.black .rank,.card.black .suit{color:var(--black)}
-.rank{font-size:.8rem;font-weight:900;line-height:1;align-self:flex-start}
-.suit{font-size:1.25rem;line-height:1}
-.rank-b{font-size:.8rem;font-weight:900;line-height:1;align-self:flex-end;transform:rotate(180deg)}
-.card.tc{width:42px;height:62px;cursor:default}
-.card.tc:hover{transform:none}
+.rank{font-size:.78rem;font-weight:900;line-height:1;align-self:flex-start}
+.suit{font-size:1.2rem;line-height:1}
+.rank-b{font-size:.78rem;font-weight:900;line-height:1;align-self:flex-end;transform:rotate(180deg)}
 
-/* ── ROUND END MODAL ─────────────────────── */
+/* table card */
+.card.tc{width:38px;height:56px;cursor:default}
+.card.tc:active{transform:none}
+.card.tc .rank{font-size:.7rem}
+.card.tc .suit{font-size:1rem}
+.card.tc .rank-b{font-size:.7rem}
+
+/* history mini card */
+.card.sm{width:26px;height:38px;cursor:default;padding:2px;border-radius:4px;flex-shrink:0}
+.card.sm:active{transform:none}
+.card.sm .rank{font-size:.55rem}
+.card.sm .suit{font-size:.72rem}
+.card.sm .rank-b{font-size:.55rem}
+
+/* ── CARD ANIMATIONS ─────────────────────── */
+@keyframes dealIn{
+  0%  { opacity:0; transform:translateY(50px) scale(.65) rotate(-6deg); }
+  70% { transform:translateY(-4px) scale(1.04) rotate(1deg); }
+  100%{ opacity:1; transform:translateY(0) scale(1) rotate(0); }
+}
+@keyframes playIn{
+  0%  { opacity:0; transform:translateY(28px) scale(.75) rotate(-4deg); }
+  60% { transform:translateY(-5px) scale(1.06) rotate(2deg); }
+  100%{ opacity:1; transform:translateY(0) scale(1) rotate(0); }
+}
+@keyframes throwOut{
+  0%  { opacity:1; transform:translateY(-14px) scale(1); }
+  100%{ opacity:0; transform:translateY(-75px) scale(.5) rotate(10deg); }
+}
+@keyframes tableClear{
+  0%  { opacity:1; transform:scale(1); }
+  100%{ opacity:0; transform:scale(.7) translateY(-10px); }
+}
+.card.dealing{
+  opacity:0;
+  animation:dealIn .42s cubic-bezier(.22,1,.36,1) both;
+}
+.card.play-in{
+  animation:playIn .3s cubic-bezier(.22,1,.36,1) both;
+}
+.card.throwing{
+  animation:throwOut .22s ease-in forwards;
+  pointer-events:none;
+}
+.card.clearing{
+  animation:tableClear .18s ease-in forwards;
+  pointer-events:none;
+}
+.card.last-played{
+  opacity:.3;filter:grayscale(50%);cursor:default;pointer-events:none;
+  transition:opacity .3s;
+}
+.card.last-played:active{transform:none}
+.card.hold-ready{
+  box-shadow:0 0 0 2px var(--gold),0 4px 14px rgba(240,192,64,.5);
+  transform:scale(1.12) translateY(-6px);
+  transition:transform .1s,box-shadow .1s;
+}
+.card-placeholder{
+  width:46px;height:66px;flex-shrink:0;border-radius:6px;
+  border:2px dashed rgba(240,192,64,.7);
+  background:rgba(240,192,64,.08);
+  box-shadow:inset 0 0 8px rgba(240,192,64,.15);
+}
+
+/* ── MODAL ───────────────────────────────── */
 #modal-ov{
-  display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);
-  z-index:100;align-items:center;justify-content:center;backdrop-filter:blur(4px);
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);
+  z-index:100;align-items:center;justify-content:center;
+  backdrop-filter:blur(4px);padding:1rem;
 }
 #modal-ov.show{display:flex}
 .modal{
   background:linear-gradient(160deg,#0d1f35,#060e1e);
   border:1px solid rgba(240,192,64,.3);border-radius:16px;
-  padding:1.6rem;max-width:440px;width:92%;
+  padding:1.4rem;max-width:440px;width:100%;
   box-shadow:0 0 40px rgba(240,192,64,.15);
+  max-height:90vh;overflow-y:auto;
 }
-.modal h2{color:var(--gold);font-size:1.3rem;text-align:center;margin-bottom:1rem}
-.pay-row{display:flex;justify-content:space-between;padding:.35rem 0;
-  border-bottom:1px solid rgba(255,255,255,.06);font-size:.85rem}
+.modal h2{color:var(--gold);font-size:1.2rem;text-align:center;margin-bottom:.9rem}
+.pay-row{display:flex;justify-content:space-between;padding:.32rem 0;
+  border-bottom:1px solid rgba(255,255,255,.06);font-size:.82rem}
 .pay-row:last-of-type{border:none}
 .pay-neg{color:#ff7070}.pay-pos{color:#70ff70}
 .sp-tag{background:rgba(200,140,0,.2);border:1px solid rgba(200,140,0,.4);
-  border-radius:5px;padding:.15rem .5rem;color:var(--gold);font-size:.78rem;margin:.1rem;display:inline-block}
-.chip-row{display:flex;justify-content:space-between;padding:.25rem 0;font-size:.82rem;color:#aaa}
+  border-radius:5px;padding:.12rem .45rem;color:var(--gold);font-size:.75rem;
+  margin:.1rem;display:inline-block}
+.chip-row{display:flex;justify-content:space-between;padding:.22rem 0;font-size:.8rem;color:#aaa}
 
 /* toast */
 #toast{
-  position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);
-  padding:.55rem 1.4rem;border-radius:8px;font-size:.88rem;opacity:0;
+  position:fixed;bottom:5.5rem;left:50%;transform:translateX(-50%);
+  padding:.5rem 1.2rem;border-radius:8px;font-size:.85rem;opacity:0;
   transition:opacity .3s;pointer-events:none;z-index:200;white-space:nowrap;
 }
 #toast.show{opacity:1}
 
 /* scrollbar */
 ::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:#3a6a3a;border-radius:2px}
+
+/* ── MOBILE PORTRAIT ─────────────────────── */
+@media (max-width:600px){
+  :root{ --av:40px; }
+
+  .topbar{ padding:.35rem .6rem; gap:.3rem; }
+  .badge{ font-size:.7rem; padding:.18rem .45rem; }
+  .badge-bet{ display:none }   /* save space */
+  .topbar-right .btn{ padding:.2rem .55rem; font-size:.68rem; }
+
+  .table-wrap{
+    width:min(280px, 78vw);
+    height:min(155px, 43vw);
+  }
+  .table-felt{ border-width:7px }
+
+  /* mobile: all top opponents in a row above the table */
+  .pslot.top     { top:calc(-1*var(--av) - 32px); }
+  .pslot.bottom  { bottom:calc(-1*var(--av) - 28px); }
+  .pslot.left    { left:-2px; top:calc(-1*var(--av) - 32px); transform:none; }
+  .pslot.right   { right:-2px; top:calc(-1*var(--av) - 32px); transform:none; }
+  .pslot.topleft { left:22%; top:calc(-1*var(--av) - 32px); transform:translateX(-50%); }
+  .pslot.topright{ right:22%; top:calc(-1*var(--av) - 32px); transform:translateX(50%); }
+  /* compact: hide name/chips/back-cards on mobile to save space */
+  .pslot .pchips, .pslot .opp-cards{ display:none }
+  .pslot .pname{ font-size:.6rem; max-width:62px; padding:.1rem .3rem; }
+
+  .avatar{ font-size:1rem; border-width:2px; }
+  .pname{ font-size:.65rem; max-width:70px; }
+  .pchips{ font-size:.6rem; }
+  .card-back{ width:14px; height:20px; margin-right:-6px; }
+
+  #history-strip{ height:66px; gap:.4rem; padding:0 .55rem; }
+
+  .hand-area{ padding:.4rem .55rem .5rem; }
+  .hand-cards{ gap:.22rem; padding-top:16px; min-height:64px; }
+  .card{ width:42px; height:60px; }
+  .card.sel{ transform:translateY(-12px); }
+  .actions .btn{ font-size:.82rem; padding:.55rem .3rem; }
+
+  .modal{ padding:1.1rem; }
+  .modal h2{ font-size:1.05rem; }
+  .pay-row{ font-size:.78rem; }
+}
+
+@media (max-width:380px){
+  .card{ width:38px; height:55px; }
+  .rank,.rank-b{ font-size:.7rem; }
+  .suit{ font-size:1.05rem; }
+}
 </style>
 </head>
 <body>
 
 <!-- ── LOBBY ───────────────────────────────── -->
 <div id="lobby">
-  <div class="lobby-title">โกยลาว</div>
+  <div class="lobby-title">โคยลาว</div>
   <div class="lobby-sub">Koi Lao · Card Game</div>
 
   <div class="lcard">
     <h3>สร้างห้องใหม่</h3>
-    <input id="cn" placeholder="ชื่อของคุณ" maxlength="20">
-    <input id="cb" placeholder="เดิมพันต่อใบ (default 250)" type="number" min="1">
-    <button class="btn btn-gold" onclick="createRoom()">สร้างห้อง</button>
+    <input id="cn" placeholder="ชื่อของคุณ" maxlength="20" autocomplete="off">
+    <input id="cb" placeholder="เดิมพันต่อใบ (default 250)" type="number" min="1" inputmode="numeric">
+
+    <div class="setting-label">จำนวนผู้เล่นสูงสุด</div>
+    <div class="pc-btns">
+      <button class="pc-btn" data-n="2" onclick="selectPlayers(2)">2</button>
+      <button class="pc-btn" data-n="3" onclick="selectPlayers(3)">3</button>
+      <button class="pc-btn active" data-n="4" onclick="selectPlayers(4)">4 <span class="pc-note">13ใบ</span></button>
+      <button class="pc-btn" data-n="5" onclick="selectPlayers(5)">5 <span class="pc-note">10ใบ</span></button>
+    </div>
+
+    <div id="cpp-wrap" style="display:none">
+      <div class="setting-label" style="margin-top:.5rem">
+        ไพ่ต่อคน: <span id="cpp-val" style="color:var(--gold);font-weight:700">13</span> ใบ
+        <span id="cpp-range-hint" style="color:#3a5a7a;font-size:.75rem"></span>
+      </div>
+      <input id="cpp" type="range" class="card-slider" min="5" max="26" value="13"
+             oninput="document.getElementById('cpp-val').textContent=this.value">
+    </div>
+
+    <div id="cpp-auto-info" class="cpp-auto" style="display:none"></div>
+
+    <button class="btn btn-gold" onclick="createRoom()" style="margin-top:.6rem">สร้างห้อง</button>
   </div>
 
   <div class="lor">── หรือ ──</div>
 
   <div class="lcard">
     <h3>เข้าร่วมห้อง</h3>
-    <input id="jn" placeholder="ชื่อของคุณ" maxlength="20">
-    <input id="jr" placeholder="รหัสห้อง" maxlength="6" style="text-transform:uppercase">
+    <input id="jn" placeholder="ชื่อของคุณ" maxlength="20" autocomplete="off">
+    <input id="jr" placeholder="รหัสห้อง" maxlength="6" style="text-transform:uppercase" autocomplete="off">
     <button class="btn btn-green" onclick="joinRoom()">เข้าร่วม</button>
   </div>
 </div>
@@ -273,8 +459,8 @@ input::placeholder{color:#5a7a9a}
     <span class="badge badge-bet"  id="bet-badge">เดิมพัน 0</span>
     <span id="turn-badge" class="badge badge-turn">—</span>
     <span id="countdown-badge">⏱ 30s</span>
-    <div class="topbar-btns">
-      <button class="btn btn-gray"  onclick="copyRoom()" style="padding:.25rem .65rem;font-size:.75rem">คัดลอกรหัส</button>
+    <div class="topbar-right">
+      <button class="btn btn-gray" onclick="copyRoom()" style="padding:.2rem .55rem;font-size:.68rem">คัดลอก</button>
       <button id="btn-start" class="btn btn-gold"  onclick="startGame()" style="display:none">เริ่มเกม</button>
       <button id="btn-next"  class="btn btn-green" onclick="nextRound()"  style="display:none">รอบถัดไป</button>
     </div>
@@ -283,22 +469,22 @@ input::placeholder{color:#5a7a9a}
   <!-- scene -->
   <div class="scene">
     <div class="table-wrap" id="table-wrap">
-
-      <!-- felt -->
       <div class="table-felt">
         <div class="table-label">โต๊ะ</div>
         <div class="table-cards" id="table-cards"></div>
       </div>
-
-      <!-- player slots (populated by JS) -->
-      <div id="slot-top"    class="pslot top"></div>
-      <div id="slot-right"  class="pslot right"></div>
-      <div id="slot-left"   class="pslot left"></div>
-      <div id="slot-bottom" class="pslot bottom"></div>
-
-      <!-- log -->
-      <div class="log-wrap" id="log-box"></div>
+      <div id="slot-top"     class="pslot top"></div>
+      <div id="slot-right"   class="pslot right"></div>
+      <div id="slot-left"    class="pslot left"></div>
+      <div id="slot-bottom"  class="pslot bottom"></div>
+      <div id="slot-topleft" class="pslot topleft"></div>
+      <div id="slot-topright"class="pslot topright"></div>
     </div>
+  </div>
+
+  <!-- history strip -->
+  <div id="history-strip">
+    <span class="hist-empty">ประวัติการลงไพ่</span>
   </div>
 
   <!-- my hand -->
@@ -309,9 +495,9 @@ input::placeholder{color:#5a7a9a}
     </div>
     <div id="hand-cards" class="hand-cards"></div>
     <div class="actions">
+      <button id="btn-knock" class="btn btn-red"   onclick="knock()"     disabled>น็อก ★</button>
       <button id="btn-play"  class="btn btn-gold"  onclick="playCards()" disabled>ลงไพ่</button>
       <button id="btn-pass"  class="btn btn-gray"  onclick="passTurn()"  disabled>ผ่าน</button>
-      <button id="btn-knock" class="btn btn-red"   onclick="knock()"     disabled>น็อก ★</button>
     </div>
   </div>
 </div>
@@ -320,11 +506,11 @@ input::placeholder{color:#5a7a9a}
 <div id="modal-ov">
   <div class="modal">
     <h2 id="modal-title">จบรอบ</h2>
-    <div id="modal-specials" style="margin-bottom:.6rem"></div>
+    <div id="modal-specials" style="margin-bottom:.5rem"></div>
     <div id="modal-payments"></div>
-    <hr style="border-color:rgba(255,255,255,.08);margin:.7rem 0">
+    <hr style="border-color:rgba(255,255,255,.08);margin:.6rem 0">
     <div id="modal-chips"></div>
-    <button class="btn btn-green" style="margin-top:1rem" onclick="closeModal()">ปิด</button>
+    <button class="btn btn-green" style="margin-top:.9rem" onclick="closeModal()">ปิด</button>
   </div>
 </div>
 
@@ -335,13 +521,44 @@ input::placeholder{color:#5a7a9a}
 const socket = io();
 let roomId = null, isHost = false, myTurn = false, gamePhase = 'lobby';
 let selected = new Set();
+let pendingIndices = [], lastHand = [], localOrder = [];
+let lastRoundId = 0;
 let lastCurrentPlayer = null;
 let countdownVal = 0, countdownInterval = null;
+let lastTable = [];
+let playHistory = []; // [{who, cards, hl}]
+let prevHandSize = 0;
+let tableAnimSig = '';
+let lastPlayedCards = [];
 
-// avatar colors cycle
 const AVATAR_COLS = ['avatar-colors','avatar-color1','avatar-color2','avatar-color3'];
+let createMaxPlayers = 4;
 
-// ── socket events ─────────────────────────
+function selectPlayers(n){
+  createMaxPlayers = n;
+  document.querySelectorAll('.pc-btn').forEach(b=>{
+    b.classList.toggle('active', parseInt(b.dataset.n)===n);
+  });
+  const cppWrap  = document.getElementById('cpp-wrap');
+  const autoInfo = document.getElementById('cpp-auto-info');
+  const slider   = document.getElementById('cpp');
+  if(n <= 3){
+    cppWrap.style.display  = 'block';
+    autoInfo.style.display = 'none';
+    const maxCards = Math.floor(52/n);
+    slider.max   = maxCards;
+    slider.value = Math.min(13, maxCards);
+    document.getElementById('cpp-val').textContent = slider.value;
+    document.getElementById('cpp-range-hint').textContent = `(5–${maxCards})`;
+  } else {
+    cppWrap.style.display  = 'none';
+    const fixed = n===5?10:13;
+    autoInfo.style.display = 'block';
+    autoInfo.textContent   = `ไพ่ที่แจกอัตโนมัติ: ${fixed} ใบ/คน`;
+  }
+}
+
+// ── socket ────────────────────────────────
 socket.on('joined', d => {
   roomId = d.room_id;
   document.getElementById('lobby').style.display = 'none';
@@ -350,40 +567,60 @@ socket.on('joined', d => {
 });
 socket.on('state',     renderState);
 socket.on('round_end', showModal);
-socket.on('error',     d => toast(d.msg, true));
+socket.on('error', d => {
+  toast(d.msg, true);
+  if(pendingIndices.length){
+    pendingIndices.forEach(i => selected.add(i));
+    pendingIndices = [];
+    renderHandCards(lastHand, false);
+  }
+});
 
-// ── actions ──────────────────────────────
+// ── actions ───────────────────────────────
 function createRoom(){
-  socket.emit('create_room',{name:val('cn')||'ผู้เล่น',bet:parseInt(val('cb'))||250});
+  const n   = createMaxPlayers;
+  const cpp = n<=3 ? parseInt(document.getElementById('cpp').value) : null;
+  socket.emit('create_room',{
+    name: val('cn')||'ผู้เล่น',
+    bet:  parseInt(val('cb'))||250,
+    max_players: n,
+    cards_per_player: cpp
+  });
 }
 function joinRoom(){
   const r=val('jr').toUpperCase();
   if(!r){toast('กรุณาใส่รหัสห้อง');return}
   socket.emit('join_room',{name:val('jn')||'ผู้เล่น',room_id:r});
 }
-function startGame()  {socket.emit('start_game',  {room_id:roomId})}
-function passTurn()   {socket.emit('pass_turn',   {room_id:roomId});selected.clear()}
-function knock()      {socket.emit('knock',        {room_id:roomId})}
-function nextRound()  {
+function startGame() { socket.emit('start_game',  {room_id:roomId}) }
+function passTurn()  { socket.emit('pass_turn',   {room_id:roomId}); selected.clear() }
+function knock()     { socket.emit('knock',        {room_id:roomId}) }
+function nextRound() {
   socket.emit('next_round',{room_id:roomId});
   closeModal();
   document.getElementById('btn-next').style.display='none';
 }
 function playCards(){
   if(!selected.size){toast('เลือกไพ่ก่อน');return}
-  socket.emit('play_cards',{room_id:roomId,indices:[...selected]});
+  document.querySelectorAll('#hand-cards .card.sel').forEach(el=>el.classList.add('throwing'));
+  pendingIndices=[...selected];
   selected.clear();
+  setTimeout(()=>{ socket.emit('play_cards',{room_id:roomId,indices:pendingIndices}) }, 200);
 }
-function copyRoom(){
-  navigator.clipboard.writeText(roomId).then(()=>toast('คัดลอกรหัสแล้ว'));
-}
+function copyRoom(){ navigator.clipboard.writeText(roomId).then(()=>toast('คัดลอกรหัสแล้ว')) }
+function voteKick(name){ socket.emit('vote_kick',{room_id:roomId,target:name}); }
 
-// ── render state ─────────────────────────
+// ── render state ──────────────────────────
 function renderState(s){
   gamePhase = s.phase;
   myTurn    = s.is_my_turn;
 
-  // countdown
+  // clear play history when a new round starts
+  if(s.round_id && s.round_id !== lastRoundId){
+    lastRoundId = s.round_id;
+    playHistory = []; lastTable = []; tableAnimSig = ''; lastPlayedCards = [];
+  }
+
   if(s.phase==='playing' && s.current_player !== lastCurrentPlayer){
     lastCurrentPlayer = s.current_player;
     startCountdown(s.turn_timeout||30);
@@ -394,134 +631,323 @@ function renderState(s){
   document.getElementById('bet-badge').textContent = `เดิมพัน ${s.bet.toLocaleString()} ต่อใบ`;
   const tb = document.getElementById('turn-badge');
   if(s.phase==='playing'){
-    tb.textContent = myTurn ? '★ ตาของคุณ!' : `ตา ${s.current_player}`;
+    tb.textContent = myTurn ? '★ ตาคุณ!' : `ตา ${s.current_player}`;
     tb.className   = 'badge badge-turn'+(myTurn?' mine':'');
   } else if(s.phase==='lobby'){
-    tb.textContent = `รอผู้เล่น ${s.players.length}/4`;
+    tb.textContent = `รอ ${s.players.length}/${s.max_players||4}`;
     tb.className   = 'badge badge-turn';
   }
 
-  // host buttons
   const me = s.players.find(p=>p.is_me);
-  isHost = me && s.host===me.name;
+  isHost   = me && s.host===me.name;
   document.getElementById('btn-start').style.display = (isHost&&s.phase==='lobby') ? 'inline-block':'none';
 
-  // render players around table
   renderPlayers(s);
 
-  // table cards
-  const tc = document.getElementById('table-cards');
-  tc.innerHTML = s.table.length
-    ? s.table.map(c=>cardHTML(c,'tc')).join('')
-    : '<span style="color:rgba(255,255,255,.25);font-size:.8rem">ว่าง</span>';
+  // table cards — animate in on new play, show last cards faded on clear
+  const tc  = document.getElementById('table-cards');
+  const sig = s.table.map(c=>c.rank+c.suit).join(',');
+  if(s.table.length > 0){
+    lastPlayedCards = [...s.table];
+    if(sig !== tableAnimSig)
+      tc.innerHTML = s.table.map(c=>cardHTML(c,'tc play-in')).join('');
+  } else if(tableAnimSig !== ''){
+    // table just cleared — animate out then show last cards faded
+    tc.querySelectorAll('.card').forEach(el=>el.classList.add('clearing'));
+    const snapshot = [...lastPlayedCards];
+    setTimeout(()=>{
+      tc.innerHTML = snapshot.length
+        ? snapshot.map(c=>cardHTML(c,'tc last-played')).join('')
+        : '<span style="color:rgba(255,255,255,.22);font-size:.75rem">ว่าง</span>';
+    }, 180);
+  }
+  tableAnimSig = sig;
 
-  // my hand
-  const hc = document.getElementById('hand-cards');
-  hc.innerHTML = s.my_hand.map((c,i)=>`
-    <div class="card ${c.color==='แดง'?'red':'black'} ${selected.has(i)?'sel':''}" onclick="toggleCard(${i})">
-      <span class="rank">${esc(c.rank)}</span>
-      <span class="suit">${c.suit}</span>
-      <span class="rank-b">${esc(c.rank)}</span>
-    </div>`).join('');
+  // my hand — deal animation on new round
+  pendingIndices = [];
+  const isNewRound = s.my_hand.length > 0 && prevHandSize === 0;
+  if(isNewRound){ lastPlayedCards = []; selected.clear(); }
+  prevHandSize = s.my_hand.length;
+  // rebuild localOrder by card identity so custom arrangement survives state updates
+  if(!isNewRound && localOrder.length > 0 && s.my_hand.length > 0){
+    const ckey = c => c.rank + c.suit;
+    const newIdx = {};
+    s.my_hand.forEach((c,i) => newIdx[ckey(c)] = i);
+    const kept = [];
+    localOrder.forEach(si => {
+      const card = lastHand[si];
+      if(card && newIdx[ckey(card)] !== undefined) kept.push(newIdx[ckey(card)]);
+    });
+    // append any new cards not already in kept
+    s.my_hand.forEach((_,i) => { if(!kept.includes(i)) kept.push(i); });
+    if(kept.length === s.my_hand.length) localOrder = kept;
+  }
+  lastHand = s.my_hand;
+  renderHandCards(s.my_hand, isNewRound);
 
-  // specials
-  const sh = document.getElementById('specials-hint');
-  sh.textContent = s.specials_preview.length ? `★ ${s.specials_preview.join(' / ')}` : '';
+  // specials hint
+  document.getElementById('specials-hint').textContent =
+    s.specials_preview.length ? `★ ${s.specials_preview.join(' / ')}` : '';
 
   // buttons
   const playing = s.phase==='playing';
   document.getElementById('btn-play').disabled  = !myTurn||!playing;
   document.getElementById('btn-pass').disabled  = !myTurn||!playing;
-  document.getElementById('btn-knock').disabled = !playing;
+  const knockBtn = document.getElementById('btn-knock');
+  knockBtn.disabled = !playing || !s.knock_enabled || !myTurn || s.specials_preview.length === 0;
+  knockBtn.style.display = s.knock_enabled === false ? 'none' : '';
 
-  // log
-  const lb = document.getElementById('log-box');
-  lb.innerHTML = s.log.map(l=>`<p class="${(l.includes('★')||l.includes('น็อก'))?'hl':''}">${esc(l)}</p>`).join('');
-  lb.scrollTop = lb.scrollHeight;
+  // history strip
+  if(s.phase==='lobby'){ playHistory=[]; lastTable=[]; tableAnimSig=''; prevHandSize=0; lastPlayedCards=[]; localOrder=[]; selected.clear(); }
+
+  if(s.table.length > 0){
+    const sig     = s.table.map(c=>c.rank+c.suit).join(',');
+    const lastSig = lastTable.map(c=>c.rank+c.suit).join(',');
+    if(sig !== lastSig){
+      const lastLog  = s.log.length ? s.log[s.log.length-1] : '';
+      const hl       = lastLog.includes('★') || lastLog.includes('น็อก');
+      const nameMatch = lastLog.match(/^(.+?) ลง/);
+      const label    = nameMatch ? nameMatch[1] : (s.current_player||'—');
+      playHistory.push({who:label, cards:[...s.table], hl, id:Date.now()});
+      if(playHistory.length > 20) playHistory.shift();
+      renderHistory(true);
+    }
+  } else if(lastTable.length > 0 && s.table.length === 0){
+    // table cleared — no new entry, just re-render
+    renderHistory(false);
+  }
+  lastTable = s.table;
 }
 
-// ── player slots ─────────────────────────
-const SLOT_NAMES_2 = ['bottom','top'];
-const SLOT_NAMES_3 = ['bottom','right','left'];
-const SLOT_NAMES_4 = ['bottom','right','top','left'];
+function renderHistory(scrollToEnd){
+  const strip = document.getElementById('history-strip');
+  if(playHistory.length === 0){
+    strip.innerHTML = '<span class="hist-empty">ประวัติการลงไพ่</span>';
+    return;
+  }
+  strip.innerHTML = playHistory.map((e,i)=>`
+    <div class="hist-entry${i===playHistory.length-1?' new-entry':''}">
+      <div class="hist-who${e.hl?' hl':''}">${esc(e.who)}</div>
+      <div class="hist-cards">${e.cards.map(c=>cardHTML(c,'sm')).join('')}</div>
+    </div>`).join('');
+  if(scrollToEnd) strip.scrollLeft = strip.scrollWidth;
+}
+
+// ── player slots ──────────────────────────
+const SLOT_NAMES_2=['bottom','top'];
+const SLOT_NAMES_3=['bottom','right','left'];
+const SLOT_NAMES_4=['bottom','right','top','left'];
+const SLOT_NAMES_5=['bottom','right','topright','topleft','left'];
 
 function renderPlayers(s){
-  const n       = s.players.length;
-  const myIdx   = s.players.findIndex(p=>p.is_me);
-  const slotMap = n===2?SLOT_NAMES_2 : n===3?SLOT_NAMES_3 : SLOT_NAMES_4;
-
-  // clear all slots
-  ['top','right','left','bottom'].forEach(sl=>{
+  const n=s.players.length, myIdx=s.players.findIndex(p=>p.is_me);
+  const slotMap=n===2?SLOT_NAMES_2:n===3?SLOT_NAMES_3:n===5?SLOT_NAMES_5:SLOT_NAMES_4;
+  ['top','right','left','bottom','topleft','topright'].forEach(sl=>{
     document.getElementById('slot-'+sl).innerHTML='';
   });
 
   s.players.forEach((p,i)=>{
-    if(p.is_me) return;   // me is rendered in hand-area, not in slot
-    const rel  = (i - myIdx + n + n) % n;
-    const slot = slotMap[rel] || 'top';
+    if(p.is_me) return;
+    const rel  = (i-myIdx+n+n)%n;
+    const slot = slotMap[rel]||'top';
     const el   = document.getElementById('slot-'+slot);
-    const col  = AVATAR_COLS[i % AVATAR_COLS.length];
+    const col  = AVATAR_COLS[i%AVATAR_COLS.length];
     const init = esc((p.name||'?')[0].toUpperCase());
-
-    // facedown cards
-    const backs = Array(Math.min(p.card_count,9)).fill(0)
-      .map(()=>'<div class="card-back"></div>').join('');
-
-    el.innerHTML = `
-      <div class="avatar ${col} ${p.is_current?'active':''}">
-        ${init}
-        <span class="card-count">${p.card_count}</span>
+    const backs= Array(Math.min(p.card_count,9)).fill('<div class="card-back"></div>').join('');
+    const dcBadge = p.disconnected
+      ? `<span class="dc-badge">หลุด</span>` : '';
+    const kickBtn = p.disconnected && !p.i_voted_kick
+      ? `<button class="kick-btn" onclick="voteKick('${esc(p.name)}')">เตะ ${p.kick_votes}/${p.kick_needed}</button>` : '';
+    const kickPending = p.disconnected && p.i_voted_kick
+      ? `<span style="color:#f0c040;font-size:.65rem">โหวตแล้ว ${p.kick_votes}/${p.kick_needed}</span>` : '';
+    el.innerHTML=`
+      <div class="avatar ${col}${p.is_current?' active':''}${p.disconnected?' dc-avatar':''}">
+        ${init}<span class="card-count">${p.card_count}</span>
       </div>
-      <div class="pname" title="${esc(p.name)}">${esc(p.name)}</div>
+      <div class="pname" title="${esc(p.name)}">${esc(p.name)}${dcBadge}</div>
       <div class="pchips">💰 ${p.chips.toLocaleString()}</div>
+      ${kickBtn}${kickPending}
       <div class="opp-cards">${backs}</div>`;
   });
 
-  // show "me" slot at bottom with just avatar (hand is separate below)
   if(myIdx>=0){
-    const me  = s.players[myIdx];
-    const col = AVATAR_COLS[myIdx % AVATAR_COLS.length];
-    const el  = document.getElementById('slot-bottom');
-    el.innerHTML = `
-      <div class="avatar ${col} ${me.is_current?'active':''}">
+    const me=s.players[myIdx], col=AVATAR_COLS[myIdx%AVATAR_COLS.length];
+    document.getElementById('slot-bottom').innerHTML=`
+      <div class="avatar ${col}${me.is_current?' active':''}">
         ${esc((me.name||'?')[0].toUpperCase())}
       </div>
-      <div class="pname">${esc(me.name)} <span style="color:#aaa;font-size:.65rem">(คุณ)</span></div>
+      <div class="pname">${esc(me.name)} <span style="color:#aaa;font-size:.6rem">(คุณ)</span></div>
       <div class="pchips">💰 ${me.chips.toLocaleString()}</div>`;
   }
 }
 
-// ── card interact ─────────────────────────
-function toggleCard(i){
-  if(!myTurn) return;
-  selected.has(i)?selected.delete(i):selected.add(i);
-  document.querySelectorAll('#hand-cards .card').forEach((el,idx)=>{
-    el.classList.toggle('sel', selected.has(idx));
+// ── card toggle ───────────────────────────
+function toggleCard(si){
+  if(si < 0) return;
+  selected.has(si) ? selected.delete(si) : selected.add(si);
+  document.querySelectorAll('#hand-cards .card[data-si]').forEach(el => {
+    el.classList.toggle('sel', selected.has(+el.dataset.si));
   });
 }
 
+// ── render hand cards (uses localOrder for drag-reorder) ──
+function renderHandCards(hand, isNewRound){
+  if(!hand.length){ document.getElementById('hand-cards').innerHTML=''; return; }
+  // only reset if forced (new round) or safety fallback (length mismatch means pre-computation above failed)
+  if(isNewRound || localOrder.length !== hand.length)
+    localOrder = hand.map((_,i) => i);
+
+  const hc = document.getElementById('hand-cards');
+  hc.innerHTML = localOrder.map((si, vi) => {
+    const c = hand[si];
+    const dealStyle = isNewRound ? `animation-delay:${vi*55}ms` : '';
+    const dealClass = isNewRound ? ' dealing' : '';
+    return `<div class="card ${c.color==='แดง'?'red':'black'}${dealClass}${selected.has(si)?' sel':''}"
+      data-si="${si}" data-vi="${vi}" style="${dealStyle}">
+      <span class="rank">${esc(c.rank)}</span>
+      <span class="suit">${c.suit}</span>
+      <span class="rank-b">${esc(c.rank)}</span>
+    </div>`;
+  }).join('');
+}
+
+// ── card tap/drag delegation (on persistent .hand-area) ───
+(function(){
+  const area = document.querySelector('.hand-area');
+  let tx=0, ty=0, tSI=-1, tVI=-1, drg=false, holdReady=false, holdTimer=null, lastTouchMs=0;
+  let dragEl=null, phEl=null, dragOffX=0, dragOffY=0;
+
+  function cardOf(el){ return el.closest('#hand-cards .card[data-si]'); }
+  function cancelHold(){ clearTimeout(holdTimer); holdTimer=null; holdReady=false; }
+
+  function endDrag(){
+    if(dragEl){ dragEl.style.cssText=''; dragEl=null; }
+    if(phEl){ phEl.remove(); phEl=null; }
+    const hc=document.getElementById('hand-cards');
+    if(hc) hc.style.overflowX='';
+  }
+
+  area.addEventListener('touchstart', e => {
+    const c=cardOf(e.target); if(!c) return;
+    tx=e.touches[0].clientX; ty=e.touches[0].clientY;
+    tSI=+c.dataset.si; tVI=+c.dataset.vi; drg=false; holdReady=false;
+    holdTimer=setTimeout(()=>{
+      holdReady=true;
+      const hc=document.getElementById('hand-cards');
+      hc.style.overflowX='hidden';
+      hc.querySelector(`.card[data-vi="${tVI}"]`)?.classList.add('hold-ready');
+    }, 350);
+  },{passive:true});
+
+  area.addEventListener('touchmove', e=>{
+    if(tSI<0) return;
+    const px=e.touches[0].clientX, py=e.touches[0].clientY;
+    const dx=px-tx, dy=py-ty;
+
+    // cancel hold if finger moves before 350ms
+    if(!holdReady && (Math.abs(dx)>8||Math.abs(dy)>8)){
+      cancelHold();
+      document.getElementById('hand-cards').querySelector(`.card[data-vi="${tVI}"]`)?.classList.remove('hold-ready');
+    }
+
+    // activate drag after hold + move
+    if(holdReady && !drg && Math.abs(dx)>8 && Math.abs(dx)>Math.abs(dy)){
+      drg=true;
+      const hc=document.getElementById('hand-cards');
+      const el=hc.querySelector(`.card[data-vi="${tVI}"]`);
+      if(el){
+        const r=el.getBoundingClientRect();
+        dragOffX=px-r.left; dragOffY=py-r.top;
+        // insert placeholder at original position
+        phEl=document.createElement('div');
+        phEl.className='card-placeholder';
+        el.before(phEl);
+        // float the card above everything
+        el.style.cssText=`position:fixed;left:${r.left}px;top:${r.top}px;`+
+          `width:${r.width}px;height:${r.height}px;z-index:200;`+
+          `transform:scale(1.15) rotate(3deg);pointer-events:none;`+
+          `box-shadow:0 10px 28px rgba(0,0,0,.7);transition:none;`;
+        el.classList.remove('hold-ready');
+        dragEl=el;
+      }
+    }
+
+    if(drg && dragEl){
+      dragEl.style.left=(px-dragOffX)+'px';
+      dragEl.style.top=(py-dragOffY)+'px';
+      // move placeholder to insertion point
+      const hc=document.getElementById('hand-cards');
+      const others=[...hc.querySelectorAll('.card[data-vi]')].filter(c=>c!==dragEl);
+      let insertBefore=null;
+      for(const c of others){
+        const r=c.getBoundingClientRect();
+        if(px<(r.left+r.right)/2){ insertBefore=c; break; }
+      }
+      if(insertBefore) hc.insertBefore(phEl,insertBefore);
+      else hc.appendChild(phEl);
+    }
+  },{passive:true});
+
+  area.addEventListener('touchend', e=>{
+    cancelHold();
+    const hc=document.getElementById('hand-cards');
+    hc.querySelector(`.card[data-vi="${tVI}"]`)?.classList.remove('hold-ready');
+    if(tSI<0){ endDrag(); return; }
+    const dx=e.changedTouches[0].clientX-tx, dy=e.changedTouches[0].clientY-ty;
+    lastTouchMs=Date.now();
+    if(drg){
+      // determine target position by where placeholder ended up
+      let targetPos=0;
+      const inFlow=[...hc.querySelectorAll('.card[data-vi], .card-placeholder')]
+        .filter(el=>el!==dragEl);
+      for(const el of inFlow){
+        if(el===phEl) break;
+        if(el.dataset.vi!==undefined) targetPos++;
+      }
+      endDrag();
+      if(targetPos!==tVI && localOrder.length>0){
+        const moved=localOrder.splice(tVI,1)[0];
+        localOrder.splice(Math.min(targetPos,localOrder.length),0,moved);
+        renderHandCards(lastHand,false);
+      }
+    } else if(Math.abs(dx)<12 && Math.abs(dy)<12){
+      endDrag();
+      toggleCard(tSI);
+    } else {
+      endDrag();
+    }
+    tSI=-1; tVI=-1; drg=false;
+  },{passive:true});
+
+  area.addEventListener('click', e=>{
+    if(Date.now()-lastTouchMs<350) return;
+    const c=cardOf(e.target); if(c) toggleCard(+c.dataset.si);
+  });
+})();
+
 // ── modal ─────────────────────────────────
 function showModal(data){
-  document.getElementById('modal-title').textContent =
-    `🏆 ${data.winner} ชนะ! +${data.total_won.toLocaleString()} ชิป`;
-
-  document.getElementById('modal-specials').innerHTML =
+  if(data.loser_lost){
+    document.getElementById('modal-title').textContent=
+      `💀 ${data.loser} แพ้! ลง 2 ใบสุดท้าย — จ่าย ${data.total_won.toLocaleString()} ชิป`;
+  } else {
+    document.getElementById('modal-title').textContent=
+      `🏆 ${data.winner} ชนะ! +${data.total_won.toLocaleString()} ชิป`;
+  }
+  document.getElementById('modal-specials').innerHTML=
     (data.specials||[]).map(s=>`<span class="sp-tag">★ ${esc(s.name)} ×${s.mult}</span>`).join('');
-
-  document.getElementById('modal-payments').innerHTML =
+  document.getElementById('modal-payments').innerHTML=
     data.payments.map(p=>`
       <div class="pay-row">
         <span>${esc(p.name)} (${p.cards_left}ใบ) ${esc(p.note)}</span>
-        <span class="pay-neg">−${p.amount.toLocaleString()}</span>
+        <span class="${data.loser_lost?'pay-pos':'pay-neg'}">${data.loser_lost?'+':'−'}${p.amount.toLocaleString()}</span>
       </div>`).join('');
-
-  document.getElementById('modal-chips').innerHTML =
+  document.getElementById('modal-chips').innerHTML=
     Object.entries(data.chips).map(([n,c])=>`
       <div class="chip-row">
         <span>${esc(n)}</span>
         <span style="color:${c>=10000?'#90ff90':'#ff9090'}">${c.toLocaleString()} ชิป</span>
       </div>`).join('');
-
   document.getElementById('modal-ov').classList.add('show');
   if(isHost) document.getElementById('btn-next').style.display='inline-block';
 }
@@ -530,20 +956,19 @@ function closeModal(){ document.getElementById('modal-ov').classList.remove('sho
 // ── countdown ─────────────────────────────
 function startCountdown(sec){
   stopCountdown();
-  countdownVal = sec;
-  const el = document.getElementById('countdown-badge');
+  countdownVal=sec;
+  const el=document.getElementById('countdown-badge');
   el.style.display='inline-block';
   el.textContent=`⏱ ${countdownVal}s`;
-  countdownInterval = setInterval(()=>{
+  countdownInterval=setInterval(()=>{
     countdownVal--;
     if(countdownVal<=0){stopCountdown();return}
     el.textContent=`⏱ ${countdownVal}s`;
-    el.style.color = countdownVal<=10?'#ff4040':'#ff9090';
+    el.style.color=countdownVal<=10?'#ff4040':'#ff9090';
   },1000);
 }
 function stopCountdown(){
-  clearInterval(countdownInterval);
-  countdownInterval=null;
+  clearInterval(countdownInterval); countdownInterval=null;
   document.getElementById('countdown-badge').style.display='none';
 }
 
@@ -568,6 +993,54 @@ function toast(msg,err=false){
   clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>el.classList.remove('show'),2500);
 }
+
+// ── swipe-up to play selected cards ───────
+(function(){
+  let sy=0, sx=0, active=false, inArea=false;
+
+  function insideHandArea(el){
+    const area = document.querySelector('.hand-area');
+    return area && area.contains(el);
+  }
+
+  document.addEventListener('touchstart', e => {
+    inArea = insideHandArea(e.target);
+    if(!inArea) return;
+    sy = e.touches[0].clientY;
+    sx = e.touches[0].clientX;
+    active = false;
+  }, {passive:true});
+
+  document.addEventListener('touchmove', e => {
+    if(!inArea) return;
+    const dy = e.touches[0].clientY - sy;
+    const dx = e.touches[0].clientX - sx;
+    if(dy < -10 && Math.abs(dy) > Math.abs(dx) && selected.size > 0 && myTurn){
+      active = true;
+      const lift = Math.min(Math.abs(dy), 90);
+      document.querySelectorAll('#hand-cards .card.sel').forEach(el => {
+        el.style.transform = `translateY(${-14 - lift * 0.6}px) scale(1.1)`;
+        el.style.transition = 'none';
+      });
+    }
+  }, {passive:true});
+
+  document.addEventListener('touchend', e => {
+    if(!inArea) return;
+    const dy = e.changedTouches[0].clientY - sy;
+    const dx = e.changedTouches[0].clientX - sx;
+    // reset visual state
+    document.querySelectorAll('#hand-cards .card.sel').forEach(el => {
+      el.style.transform = '';
+      el.style.transition = '';
+    });
+    if(active && dy < -50 && Math.abs(dy) > Math.abs(dx) && selected.size > 0 && myTurn){
+      playCards();
+    }
+    active = false;
+    inArea = false;
+  }, {passive:true});
+})();
 </script>
 </body>
 </html>
